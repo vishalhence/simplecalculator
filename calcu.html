@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Advanced Calculator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #020617;
+      --text: #e5e7eb;
+      --accent: #38bdf8;
+      --btn: #1e293b;
+      --btn-hover: #334155;
+    }
+
+    body.light {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --text: #020617;
+      --btn: #e5e7eb;
+      --btn-hover: #cbd5f5;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .calculator {
+      width: 100%;
+      max-width: 420px;
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .display {
+      background: var(--bg);
+      padding: 14px;
+      border-radius: 10px;
+      min-height: 80px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-wrap: anywhere;
+    }
+
+    .expression { font-size: 0.9rem; opacity: 0.7; }
+    .result { font-size: 1.6rem; font-weight: 600; }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      padding: 14px;
+      font-size: 1rem;
+      border-radius: 10px;
+      border: none;
+      background: var(--btn);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    button:hover { background: var(--btn-hover); }
+    button.op { color: var(--accent); font-weight: 600; }
+    button.equal { background: var(--accent); color: #020617; }
+
+    .history {
+      max-height: 120px;
+      overflow-y: auto;
+      font-size: 0.85rem;
+      opacity: 0.8;
+      margin-top: 10px;
+    }
+
+    .toggle {
+      font-size: 0.8rem;
+      cursor: pointer;
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+
+<div class="calculator">
+  <div class="top">
+    <div class="toggle" onclick="toggleTheme()">🌗 Theme</div>
+    <div class="toggle" onclick="toggleAngle()" id="angle">DEG</div>
+  </div>
+
+  <div class="display">
+    <div class="expression" id="expr"></div>
+    <div class="result" id="res">0</div>
+  </div>
+
+  <div class="buttons">
+    <button onclick="clearAll()">AC</button>
+    <button onclick="del()">⌫</button>
+    <button onclick="insert('(')">(</button>
+    <button onclick="insert(')')">)</button>
+
+    <button onclick="insert('sin(')">sin</button>
+    <button onclick="insert('cos(')">cos</button>
+    <button onclick="insert('tan(')">tan</button>
+    <button onclick="insert('^')" class="op">^</button>
+
+    <button onclick="insert('log(')">log</button>
+    <button onclick="insert('ln(')">ln</button>
+    <button onclick="insert('!')">x!</button>
+    <button onclick="insert('/')" class="op">÷</button>
+
+    <button onclick="insert('7')">7</button>
+    <button onclick="insert('8')">8</button>
+    <button onclick="insert('9')">9</button>
+    <button onclick="insert('*')" class="op">×</button>
+
+    <button onclick="insert('4')">4</button>
+    <button onclick="insert('5')">5</button>
+    <button onclick="insert('6')">6</button>
+    <button onclick="insert('-')" class="op">−</button>
+
+    <button onclick="insert('1')">1</button>
+    <button onclick="insert('2')">2</button>
+    <button onclick="insert('3')">3</button>
+    <button onclick="insert('+')" class="op">+</button>
+
+    <button onclick="insert('0')">0</button>
+    <button onclick="insert('.')">.</button>
+    <button onclick="insert('%')">%</button>
+    <button class="equal" onclick="calculate()">=</button>
+  </div>
+
+  <div class="history" id="history"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.1/math.min.js"></script>
+<script>
+  let expression = '';
+  let angleMode = 'DEG';
+
+  const exprEl = document.getElementById('expr');
+  const resEl = document.getElementById('res');
+  const histEl = document.getElementById('history');
+
+  function insert(val) {
+    expression += val;
+    update();
+    preview();
+  }
+
+  function clearAll() {
+    expression = '';
+    resEl.textContent = '0';
+    exprEl.textContent = '';
+  }
+
+  function del() {
+    expression = expression.slice(0, -1);
+    update();
+  }
+
+  function update() {
+    exprEl.textContent = expression;
+  }
+
+  function preview() {
+    try {
+      let v = math.evaluate(transform(expression));
+      resEl.textContent = v;
+    } catch {}
+  }
+
+  function calculate() {
+    try {
+      let result = math.evaluate(transform(expression));
+      addHistory(expression, result);
+      expression = String(result);
+      update();
+      resEl.textContent = result;
+    } catch {
+      resEl.textContent = 'Error';
+    }
+  }
+
+  function transform(exp) {
+    let e = exp.replace(/%/g, '/100');
+    e = e.replace(/\^/g, '**');
+    if (angleMode === 'DEG') {
+      math.config({ angle: 'deg' });
+    } else {
+      math.config({ angle: 'rad' });
+    }
+    return e;
+  }
+
+  function addHistory(exp, res) {
+    const t = new Date().toLocaleTimeString();
+    const div = document.createElement('div');
+    div.textContent = `[${t}] ${exp} = ${res}`;
+    div.onclick = () => { expression = String(res); update(); };
+    histEl.prepend(div);
+  }
+
+  function toggleTheme() {
+    document.body.classList.toggle('light');
+  }
+
+  function toggleAngle() {
+    angleMode = angleMode === 'DEG' ? 'RAD' : 'DEG';
+    document.getElementById('angle').textContent = angleMode;
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') calculate();
+    else if (e.key === 'Backspace') del();
+    else if (/^[0-9+\-*/().]$/.test(e.key)) insert(e.key);
+  });
+</script>
+</body>
+</html>
